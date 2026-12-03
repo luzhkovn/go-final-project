@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/luzhkovn/go-final-project/pkg/api"
 	"github.com/luzhkovn/go-final-project/pkg/db"
 )
 
@@ -13,6 +14,8 @@ func main() {
 	if err := db.Init("scheduler.db"); err != nil {
 		log.Fatal(err)
 	}
+
+	api.Init()
 
 	http.Handle("/", http.FileServer(http.Dir(webDir)))
 
