@@ -13,6 +13,10 @@ func taskHandler(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodPost:
 		addTaskHandler(w, r)
+	case http.MethodGet:
+		getTaskHandler(w, r)
+	case http.MethodPut:
+		updateTaskHandler(w, r)
 	default:
 		writeJSONError(w, "Метод не поддерживается", http.StatusMethodNotAllowed)
 	}
@@ -84,4 +88,51 @@ func writeJSONError(w http.ResponseWriter, message string, status int) {
 	_ = json.NewEncoder(w).Encode(map[string]string{
 		"error": message,
 	})
+}
+func getTaskHandler(w http.ResponseWriter, r *http.Request) {
+	id := r.URL.Query().Get("id")
+	if id == "" {
+		writeJSONError(w, "Не указан идентификатор", http.StatusBadRequest)
+		return
+	}
+
+	task, err := db.GetTask(id)
+	if err != nil {
+		writeJSONError(w, err.Error(), http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+	_ = json.NewEncoder(w).Encode(task)
+}
+func updateTaskHandler(w http.ResponseWriter, r *http.Request) {
+	var task db.Task
+
+	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
+		writeJSONError(w, "Некорректный JSON", http.StatusBadRequest)
+		return
+	}
+
+	if task.ID == "" {
+		writeJSONError(w, "Не указан идентификатор", http.StatusBadRequest)
+		return
+	}
+
+	if task.Title == "" {
+		writeJSONError(w, "Необходимо указать заголовок задачи", http.StatusBadRequest)
+		return
+	}
+
+	if err := checkDate(&task); err != nil {
+		writeJSONError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if err := db.UpdateTask(&task); err != nil {
+		writeJSONError(w, err.Error(), http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+	_ = json.NewEncoder(w).Encode(map[string]string{})
 }
